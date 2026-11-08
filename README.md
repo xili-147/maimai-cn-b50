@@ -79,7 +79,7 @@ keychip 的完整形式 = 去掉连字符后的原始串前 4 位 + `-` + 其余
 - 握手哈希要包含服务器侧全部握手消息
 
 > 模板方法：pktmon 抓 42081 明文 ClientHello → 替换随机数即可重放。
-> 参考实现 `raw_tls_game.py` 已在本地与 OpenSSL 服务器对测逐字节一致，整理开源中。
+> 参考实现 `src/maimai_cn_b50/raw_tls_game.py` 已在本地与 OpenSSL 服务器对测逐字节一致。
 
 ### 2.2 路由与加密
 
@@ -168,14 +168,40 @@ fc/fs 由 comboStatus/syncStatus（0-4）映射。
 
 ---
 
-## 5. 建议的代码结构（可直接开源）
+## 5. 代码结构与使用
 
 ```
-maimai_cn_login.py   # aimedb QR→token（~40行）
-raw_tls_game.py      # 手搓 TLS1.2 + 机台指纹模板（~250行）
-maimai_cn_api.py     # md5路由 + AES(zlib) + 会话流（~120行）
-music_map.json       # musicId→歌名
-push_divingfish.py   # 成绩→update_records
+src/maimai_cn_b50/
+├── aimedb.py              # aimedb QR → userId + token
+├── api.py                 # 42081 MD5 路由 + AES(zlib) + 会话流
+├── crypto.py              # AES-256-CBC 编解码
+├── divingfish.py          # update_records / records
+├── pipeline.py            # QR 登录 → 拉成绩 → 转换 → 推送
+├── raw_tls_game.py        # 手搓 TLS 1.2 + 机台 ClientHello 指纹
+└── clienthello_template.bin
+data/music_map.json        # musicId → 歌名
+examples/update_b50.py     # 最小调用示例
+```
+
+安装与命令行：
+
+```bash
+python -m pip install -e .
+export MAIMAI_KEYCHIP="A63E-01C2805XXXX"
+maimai-cn-b50 "SGWCMAID..." "DIVING_FISH_IMPORT_TOKEN"
+```
+
+Python API：
+
+```python
+from maimai_cn_b50 import run
+
+result = run(
+    "SGWCMAID...",
+    "DIVING_FISH_IMPORT_TOKEN",
+    keychip="A63E-01C2805XXXX",
+)
+print(result)
 ```
 
 ---
